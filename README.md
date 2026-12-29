@@ -2,14 +2,14 @@
 
 Soñá. Planeá. Repetí.
 
-Página web de **Delulu Journal by Ensso** ([@delulu.journal](https://www.instagram.com/delulu.journal/)): libretas de cuero hechas a mano en Guatemala.
+Página web de **Delulu Journal by Ensso** ([@delulu_planner](https://www.instagram.com/delulu_planner/)): libretas de cuero hechas a mano en Guatemala.
 
 Esta es la **tienda**: la página para armar y pedir tu libreta.
 
 - **Libreta en 3D realista** (three.js): mantel de lino, luz de hojas que se mueve, cuero con textura, elástico, charm y 3 libritos. Se abre con un toque y los libritos se pasan arrastrando. Sin WebGL se ve la versión 2D.
 - **Pedí tu libreta** en 5 pasos (tamaño, libritos por dentro, color del cuero, elástico y charm) con vista 3D que se gira con el dedo.
 - **Ficha técnica**: al terminar se descarga una imagen con todo el pedido para mandarla por DM a Instagram. Enlace directo: `/#pedir`.
-- Redes: Instagram [@delulu.journal](https://www.instagram.com/delulu.journal/).
+- Redes: Instagram [@delulu_planner](https://www.instagram.com/delulu_planner/).
 
 La versión completa con el editor de libretas digitales vive en el repositorio `delulusV2`.
 
