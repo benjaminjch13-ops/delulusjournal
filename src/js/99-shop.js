@@ -9,4 +9,5 @@ document.addEventListener('click',e=>{const sc=e.target.closest('[data-scroll]')
 shopStart();
 /* la libreta en 3D; si el teléfono no puede, se queda la vista 2D */
 Scene3D.onPage=(bk,open)=>{ORD.bk=bk;ORD.view=open?'open':'closed';sceneUI();if(ORD.step===2&&!open){ORD.view='closed'}};
+Scene3D.onFail=()=>{document.body.classList.remove('has3d');paintStage2D(true)};
 Scene3D.init($('#sceneBox')).then(ok=>{document.body.classList.toggle('has3d',ok);if(ok){$('#ordStage').innerHTML='';syncScene()}else paintStage2D(true)});

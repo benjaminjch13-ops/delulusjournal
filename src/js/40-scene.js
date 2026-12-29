@@ -6,7 +6,9 @@
         Scene3D.set({size, leather, elastic, charm, inserts, open, bk})   Scene3D.snapshot() → canvas
         Scene3D.onPage = fn(bk) cuando ella pasa libritos con el dedo                                     */
 const Scene3D=(()=>{
-  let T,R,scene,cam,el,canvas,clock,spot,ready=false,raf=0,visible=true,dirty=true,lastT=0;
+  let T,R,scene,cam,el,canvas,clock,spot,ready=false,raf=0,visible=true,dirty=true,lastT=0,failed=false,dead=false;
+  /* nivel de seguridad: si una tarjeta de video no puede con algo, se apaga eso (y se recuerda para la próxima visita) */
+  const LV_KEY='delulu-3d-nivel';let level=(()=>{try{return +localStorage.getItem(LV_KEY)||0}catch(_){return 0}})();
   const S={size:'a5',leather:'#6E4127',elastic:'#2457C9',charm:'concha',inserts:['lineas','blancas','puntos'],open:false,bk:0};
   const anim={open:0,openTo:0,page:0,pageTo:0,cam:0,drag:null,tilt:{x:0,y:0,tx:0,ty:0}};
   const parts={};const texCache=new Map();
@@ -89,11 +91,11 @@ const Scene3D=(()=>{
       v+=s*Math.exp(-(dd*dd)/(2*w*w))*Math.exp(-(along*along)/(2*(N*.28)**2))}hh[y*N+xx]=v}
     return{map:weave,normal:tex(normalFrom(hh,N,26),{srgb:false})}}
   /* sombras de hojas para la luz (blanco = luz, gris = sombra) */
-  function leafGobo(){const n=mobile()?512:1024,c=cv(n),x=c.getContext('2d'),r=rng(11);x.fillStyle='#fff';x.fillRect(0,0,n,n);x.filter=`blur(${n/260}px)`;
+  function leafGobo(){const n=mobile()?512:1024,c=cv(n),x=c.getContext('2d'),r=rng(11);
     const leaf=(cx,cy,s,a)=>{x.save();x.translate(cx,cy);x.rotate(a);x.beginPath();x.moveTo(-s,0);x.quadraticCurveTo(0,-s*.55,s,0);x.quadraticCurveTo(0,s*.55,-s,0);x.fill();x.restore()};
-    for(let b=0;b<64;b++){let bx=(b%8+.1+r()*.8)/8*n,by=(Math.floor(b/8)+.1+r()*.8)/8*n,a=r()*6.28;x.fillStyle=`rgba(30,36,30,${.5+r()*.25})`;
+    for(let b=0;b<40;b++){if(r()<.25)continue;let bx=(b%7+.1+r()*.8)/7*n,by=(Math.floor(b/7)+.1+r()*.8)/6*n,a=r()*6.28;x.fillStyle='#000';
       for(let k=0;k<6;k++){bx+=Math.cos(a)*n*.016;by+=Math.sin(a)*n*.016;a+=(r()-.5)*.7;const s=n*(.011+r()*.012);leaf(bx+Math.cos(a+1.6)*s*.9,by+Math.sin(a+1.6)*s*.9,s,a+.7+r()*.4);leaf(bx-Math.cos(a+1.6)*s*.9,by-Math.sin(a+1.6)*s*.9,s,a-.7-r()*.4)}}
-    x.filter='none';const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t}
   /* sombra de contacto suave debajo de la libreta */
   function blobMap(){const c=cv(256),x=c.getContext('2d'),g=x.createRadialGradient(128,128,10,128,128,128);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.55,'rgba(0,0,0,.25)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,256,256);const t=new T.CanvasTexture(c);return t}
 
@@ -131,11 +133,12 @@ const Scene3D=(()=>{
   /* ---------- la libreta ---------- */
   const DIM={a5:{iw:14.8,ih:21,tb:.5},a6:{iw:10.5,ih:14.8,tb:.42}};
   function dims(){const d=DIM[S.size]||DIM.a5,tc=.24;return{...d,W:d.iw+.8,H:d.ih+.8,tc,top:tc*2+d.tb*3}}
-  function mat(o){return new T.MeshStandardMaterial({envMapIntensity:.45,...o})}
+  function safe(o){if(level>=2){delete o.normalMap;delete o.roughnessMap;delete o.normalScale}return o}
+  function mat(o){return new T.MeshStandardMaterial(safe({envMapIntensity:.45,...o}))}
   function buildBook(){if(parts.book){scene.remove(parts.book);parts.book.traverse(o=>{o.geometry?.dispose?.()})}
     const D=dims(),book=new T.Group();parts.book=book;scene.add(book);
     const tor=S.leather.toLowerCase()===String(typeof TORNASOL!=='undefined'?TORNASOL:'#e6e1ee').toLowerCase(),lm=leatherMaps(S.leather,7,tor);
-    const leather=tor?new T.MeshPhysicalMaterial({color:'#ffffff',map:lm.map,normalMap:lm.normal,roughness:.38,metalness:.15,iridescence:1,iridescenceIOR:1.8,iridescenceThicknessRange:[260,900],clearcoat:.6,clearcoatRoughness:.25,envMapIntensity:1.1})
+    const leather=tor&&level<1?new T.MeshPhysicalMaterial({color:'#ffffff',map:lm.map,normalMap:lm.normal,roughness:.38,metalness:.15,iridescence:1,iridescenceIOR:1.8,iridescenceThicknessRange:[260,900],clearcoat:.6,clearcoatRoughness:.25,envMapIntensity:1.1})
       :mat({map:lm.map,normalMap:lm.normal,roughnessMap:lm.rough,roughness:1,metalness:0});
     const suede=mat({map:suedeMap(S.leather),roughness:.95});parts.leatherMat=leather;
     /* tapa de atrás */
@@ -217,11 +220,14 @@ const Scene3D=(()=>{
   function buildScene(){scene=new T.Scene();scene.background=new T.Color('#cfc4b1');scene.environment=studioEnv();
     const L=linenMaps(),cloth=new T.Mesh(new T.PlaneGeometry(160,160),mat({map:L.map,normalMap:L.normal,normalScale:new T.Vector2(1.2,1.2),roughness:.96}));
     L.normal.repeat.set(1,1);cloth.rotation.x=-Math.PI/2;cloth.receiveShadow=true;scene.add(cloth);
-    scene.add(new T.HemisphereLight('#fff6e8','#8f8574',.5));
+    scene.add(new T.HemisphereLight('#fff6e8','#8f8574',.75));
     const fill=new T.DirectionalLight('#dfe8ff',.35);fill.position.set(-30,40,20);scene.add(fill);
     spot=new T.SpotLight('#fff1d6',3.6,0,.44,.55,0);spot.position.set(28,90,-34);spot.target.position.set(0,0,0);scene.add(spot,spot.target);
-    spot.castShadow=true;spot.shadow.mapSize.set(mobile()?1024:2048,mobile()?1024:2048);spot.shadow.bias=-.0004;spot.shadow.normalBias=.02;spot.shadow.camera.near=40;spot.shadow.camera.far=180;spot.shadow.radius=4;
-    spot.map=leafGobo();
+    spot.castShadow=true;spot.shadow.mapSize.set(mobile()?1024:2048,mobile()?1024:2048);spot.shadow.bias=-.0006;spot.shadow.normalBias=.03;spot.shadow.camera.near=40;spot.shadow.camera.far=180;spot.shadow.radius=mobile()?7:11;spot.shadow.blurSamples=mobile()?10:16;
+    /* una rama de hojas entre la luz y la mesa: no se ve, solo hace sombra */
+    {const g=leafGobo(),m=new T.MeshBasicMaterial({map:g,alphaTest:.5,depthWrite:false,colorWrite:false,side:T.DoubleSide,shadowSide:T.DoubleSide});
+      const leaves=new T.Mesh(new T.PlaneGeometry(90,90),m);leaves.rotation.x=-Math.PI/2;leaves.position.set(10,34,-12);leaves.castShadow=true;
+      scene.add(leaves);parts.leafPlane=leaves}
     /* lapicero al lado */
     const pen=new T.Group(),body=new T.Mesh(new T.CylinderGeometry(.5,.5,12,28),mat({color:'#efe6d2',roughness:.35})),cap=new T.Mesh(new T.CylinderGeometry(.53,.53,4.2,28),mat({color:'#386660',roughness:.3,metalness:.1})),tip=new T.Mesh(new T.ConeGeometry(.5,1.3,28),mat({color:'#c9a24a',metalness:1,roughness:.25})),clip=new T.Mesh(new T.BoxGeometry(.16,3.4,.28),mat({color:'#c9a24a',metalness:1,roughness:.25}));
     cap.position.y=7.6;tip.position.y=-6.65;tip.rotation.x=Math.PI;clip.position.set(0,7.4,.58);pen.add(body,cap,tip,clip);pen.traverse(o=>{if(o.isMesh)o.castShadow=true});pen.rotation.set(-Math.PI/2,0,-.08);pen.position.y=.52;scene.add(pen);parts.pen=pen;
@@ -249,8 +255,16 @@ const Scene3D=(()=>{
     const tl=anim.tilt;tl.x+=(tl.tx-tl.x)*.06;tl.y+=(tl.ty-tl.y)*.06;if(Math.abs(tl.tx-tl.x)+Math.abs(tl.ty-tl.y)>.001)moved=true;
     if(moved||dirty){pose();layoutProps();frame()}
     /* las hojas del árbol se mecen */
-    if(!calmMotion()){const t=now/1000;/* el viento mueve la rama: la luz se corre un poquito */spot.position.set(28+Math.sin(t*.37)*1.1+Math.sin(t*1.3)*.25,90,-34+Math.cos(t*.29)*.9);spot.target.position.set(Math.sin(t*.37)*.5,0,Math.cos(t*.29)*.4)}
-    R.render(scene,cam);dirty=false}
+    if(!calmMotion()&&parts.leafPlane){const t=now/1000,lp=parts.leafPlane;/* el viento mece la rama */lp.position.x=10+Math.sin(t*.37)*.9+Math.sin(t*1.27)*.22;lp.position.z=-12+Math.cos(t*.29)*.7;lp.rotation.z=Math.sin(t*.21)*.025}
+    R.render(scene,cam);dirty=false;if(failed)degrade()}
+  /* algo no compiló en esta tarjeta de video: bajar un nivel y volver a intentar; al final, la vista 2D */
+  function degrade(){failed=false;level++;try{localStorage.setItem(LV_KEY,String(level))}catch(_){}
+    console.warn('Delulu 3D: bajando a nivel',level);
+    if(level>=4){fail();return}
+    if(level>=1){R.shadowMap.type=T.PCFSoftShadowMap;spot.shadow.map?.dispose();spot.shadow.map=null}
+    if(level>=3)R.shadowMap.enabled=false;R.shadowMap.needsUpdate=true;
+    scene.traverse(o=>{if(!o.material)return;[].concat(o.material).forEach(m=>{if(level>=1&&m.iridescence)m.iridescence=0;if(level>=2){m.normalMap=null;m.roughnessMap=null}m.needsUpdate=true})});dirty=true}
+  function fail(){if(dead)return;dead=true;cancelAnimationFrame(raf);api.ok=false;try{canvas.remove()}catch(_){}if(api.onFail)api.onFail()}
   const calmMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- tocar y arrastrar ---------- */
@@ -279,9 +293,11 @@ const Scene3D=(()=>{
     async init(container){el=container;
       try{const t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl')))return false;
         T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js')}catch(e){console.warn('3D no disponible',e);return false}
-      R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio||1,mobile()?1.75:2));
-      R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
-      canvas=R.domElement;canvas.className='sc-canvas';canvas.setAttribute('aria-label','Tu Delulu en 3D: tocala para abrirla y arrastrá para pasar los libritos');canvas.setAttribute('role','img');el.prepend(canvas);
+      if(level>=4)return false;
+      R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+      R.debug.onShaderError=()=>{failed=true};R.setPixelRatio(Math.min(devicePixelRatio||1,mobile()?1.75:2));
+      R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=level>=1?T.PCFSoftShadowMap:T.VSMShadowMap;
+      canvas=R.domElement;canvas.addEventListener('webglcontextlost',e=>{try{localStorage.setItem(LV_KEY,String(Math.max(level+1,2)))}catch(_){}fail()});canvas.className='sc-canvas';canvas.setAttribute('aria-label','Tu Delulu en 3D: tocala para abrirla y arrastrá para pasar los libritos');canvas.setAttribute('role','img');el.prepend(canvas);
       cam=new T.PerspectiveCamera(26,1,1,400);buildScene();buildBook();resize();
       new ResizeObserver(resize).observe(el);
       if('IntersectionObserver' in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;lastT=0}).observe(el);
@@ -299,5 +315,6 @@ const Scene3D=(()=>{
       parts.pen.visible=parts.card.visible=false;R.render(scene,cam);const out=document.createElement('canvas');out.width=w;out.height=h;out.getContext('2d').drawImage(canvas,0,0);
       parts.pen.visible=parts.card.visible=true;Object.assign(anim,{open:keep.open,page:keep.page});anim.tilt.x=keep.tilt.x;anim.tilt.y=keep.tilt.y;
       R.setSize(size.x,size.y,false);resize();pose(true);layoutProps();frame();R.render(scene,cam);return out},
+    get level(){return level},onFail:null,
     get state(){return{...S,open:anim.openTo>0,page:anim.pageTo}},_anim:anim,_dbg:()=>({spot,R,scene,parts,cam})};
   return api})();
