@@ -53,6 +53,8 @@ function paintStage(force){if(Scene3D.ok){syncScene();return}paintStage2D(force)
 function syncScene(){const open=stageOpen();Scene3D.set({size:ORD.size,leather:dlPick(DL_LEATHERS,ORD.leather)[2],elastic:dlPick(DL_ELASTICS,ORD.elastic)[2],charm:ORD.charm,inserts:[...orderInserts()],open,bk:ORD.bk});sceneUI()}
 function sceneUI(){const ui=$('#sceneUI');if(!ui)return;const open=stageOpen(),ins=orderInserts();
   ui.innerHTML=`${open?`<div class="sc-tabs" role="tablist" aria-label="Libritos">${ins.map((t,i)=>`<button type="button" role="tab" aria-selected="${i===ORD.bk}" class="${i===ORD.bk?'on':''}" data-bk="${i}"><b>${i+1}</b>${insName(t)}</button>`).join('')}</div>`:''}
+   ${ORD.step===ORD_LAST?'':`<button type="button" class="sc-buy" id="scBuy">Comprar mi Delulu <b>${qz(orderTotal())}</b><i aria-hidden="true">→</i></button>`}
+   <button type="button" class="sc-arr l" data-flip="-1" aria-label="${open?(ORD.bk?'Librito anterior':'Cerrar libreta'):'Abrir la libreta'}"${!open?' hidden':''}>‹</button><button type="button" class="sc-arr r" data-flip="1" aria-label="${open?'Siguiente librito':'Abrir la libreta'}"${open&&ORD.bk>=2?' hidden':''}>›</button>
    <div class="sc-row">${ORD.step===2?'':`<button type="button" class="sc-btn" id="ordView">${open?'Cerrar libreta':'Ver por dentro ✦'}</button>`}<span class="sc-hint">${open?'arrastrá las hojas para pasar los libritos':'tocala para abrirla'}</span></div>`}
 function paintStage2D(force){const st=$('#ordStage');if(!st)return;const bw=stageBW(),want=stageOpen(),prev=ORD.shown;ORD.shown=want;
   const tok=ORD.anim=(ORD.anim||0)+1;
@@ -135,6 +137,9 @@ $('#shop').addEventListener('click',async e=>{const t=e.target;
   if(t.closest('#ordNext')){goStep(Math.min(ORD_LAST,ORD.step+1));return}
   if(t.closest('#ordPrev')){goStep(Math.max(0,ORD.step-1));return}
   if(t.closest('#ordAgain')){ORD.code=null;goStep(1);return}
+  if(t.closest('#scBuy')){goStep(ORD_LAST);return}
+  const fl=t.closest('[data-flip]');if(fl){const d=+fl.dataset.flip,open=stageOpen();
+    if(!open){if(d>0){ORD.view='open';ORD.bk=0}}else if(d<0&&ORD.bk===0){ORD.view='closed'}else ORD.bk=Math.max(0,Math.min(2,ORD.bk+d));refreshPreview();return}
   if(t.closest('#ordView')){ORD.view=stageOpen()?'closed':'open';if(ORD.step===2&&ORD.view==='closed')ORD.view='closed';refreshPreview();return}
   const bk=t.closest('[data-bk]');if(bk){ORD.bk=+bk.dataset.bk;refreshPreview(true);$('#ordStage .in-book')?.animate([{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});return}
   const ins=t.closest('[data-ins]');if(ins){const i=+ins.dataset.ins;ORD.ins5[i]=ins.dataset.v;ORD.bk=i;ORD.code=null;$$(`[data-ins="${i}"]`,ordRoot).forEach(x=>{const on=x===ins;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});refreshPreview(true);refreshPick();return}
