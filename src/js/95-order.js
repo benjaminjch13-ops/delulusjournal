@@ -42,13 +42,19 @@ function insideHTML(w,anim){const a=orderAgenda(),[W,H]=dims(a),bw=Math.round(w*
    <div class="in-tabs" role="tablist" aria-label="Libritos">${ins.map((t,i)=>`<button type="button" role="tab" aria-selected="${i===k}" class="${i===k?'on':''}" data-bk="${i}"><b>${i+1}</b>${insName(t)}</button>`).join('')}</div></div>`}
 /* ancho de la libreta según la pantalla (cabe abierta en el recuadro) */
 const stageBW=()=>innerWidth>860?Math.min(250,Math.round(innerWidth*.19)):Math.min(200,Math.round(innerWidth*.31));
-const stageOpen=()=>ORD.step===2||ORD.view==='open';
+const stageOpen=()=>ORD.view==='open';
 function stageHTML(bw,open=stageOpen(),anim=false){
   return `${open?insideHTML(bw,anim):ordPreview(bw)}<div class="ord-stage-ft">${open?'':'<span class="ord-drag">arrastrá para girarla</span>'}${ORD.step===2?'':`<button type="button" class="ord-view" id="ordView">${open?'Ver cerrada':'Ver por dentro ✦'}</button>`}</div>`}
 const STAGE_DECO='<span class="corner tl"></span><span class="corner br"></span><span class="star a">★</span><span class="star b">★</span>';
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* abre o cierra la libreta con animación cuando cambia lo que se ve */
-function paintStage(force){const st=$('#ordStage');if(!st)return;const bw=stageBW(),want=stageOpen(),prev=ORD.shown;ORD.shown=want;
+function paintStage(force){if(Scene3D.ok){syncScene();return}paintStage2D(force)}
+/* la escena 3D sigue lo que ella elige */
+function syncScene(){const open=stageOpen();Scene3D.set({size:ORD.size,leather:dlPick(DL_LEATHERS,ORD.leather)[2],elastic:dlPick(DL_ELASTICS,ORD.elastic)[2],charm:ORD.charm,inserts:[...orderInserts()],open,bk:ORD.bk});sceneUI()}
+function sceneUI(){const ui=$('#sceneUI');if(!ui)return;const open=stageOpen(),ins=orderInserts();
+  ui.innerHTML=`${open?`<div class="sc-tabs" role="tablist" aria-label="Libritos">${ins.map((t,i)=>`<button type="button" role="tab" aria-selected="${i===ORD.bk}" class="${i===ORD.bk?'on':''}" data-bk="${i}"><b>${i+1}</b>${insName(t)}</button>`).join('')}</div>`:''}
+   <div class="sc-row">${ORD.step===2?'':`<button type="button" class="sc-btn" id="ordView">${open?'Cerrar libreta':'Ver por dentro ✦'}</button>`}<span class="sc-hint">${open?'arrastrá las hojas para pasar los libritos':'tocala para abrirla'}</span></div>`}
+function paintStage2D(force){const st=$('#ordStage');if(!st)return;const bw=stageBW(),want=stageOpen(),prev=ORD.shown;ORD.shown=want;
   const tok=ORD.anim=(ORD.anim||0)+1;
   if(force||prev===undefined||prev===want||calm()){st.innerHTML=STAGE_DECO+stageHTML(bw,want);return}
   st.innerHTML=STAGE_DECO+stageHTML(bw,true,true);const box=$('.ord-inside',st),leafEl=$('.in-leaf',st),sp=$('.in-sp',st),tabs=$('.in-tabs',st),ft=$('.ord-stage-ft',st);
@@ -81,19 +87,19 @@ function surprise(){const r=l=>l[Math.floor(Math.random()*l.length)][0];ORD.leat
 const ordSw=(k,list)=>`<div class="ord-sw" role="radiogroup">${list.map(([id,n,c])=>`<button type="button" role="radio" aria-checked="${ORD[k]===id}" class="${ORD[k]===id?'on':''}" data-o="${k}" data-v="${id}"><i style="background:${swBg(c)}"></i><span>${n}</span></button>`).join('')}</div>`;
 function renderOrder(){const s=ORD.step,st=ORD_STEPS[s],root=$('#ordRoot'),wide=innerWidth>860,bw=stageBW();
   let head='',body='',note='';
-  if(s===0){head=`<div class="ord-logo">${brandLogo('xl')}</div><h2>¿Cómo armo mi <em>Delulu</em>?</h2><p class="ord-hand">en 5 pasitos ✦</p>`;
+  if(s===0){head=`<p class="ord-hand">en 5 pasitos ✦</p><h2>¿Cómo armo mi <em>Delulu</em>?</h2>`;
     body=`<p class="ord-steps">TAMAÑO <b>✦</b> POR DENTRO <b>✦</b> CUERO <b>✦</b> ELÁSTICO <b>✦</b> CHARM</p><p class="ord-p">Cuero artesanal, hecho a mano en Guatemala. Armala acá, mirala en 3D, descargá tu ficha y mandala por DM.</p>
     <p class="ord-price">${DL_SIZES.map(z=>`${z[1]} <b>${qz(z[4])}</b>`).join(' <i>·</i> ')} <i>·</i> envío ${qz(DL_SHIP)}</p>
     <button type="button" class="ord-rand0" id="ordRand">✦ Sorprendeme con una combinación</button>`}
-  if(s===1){head=`<p class="ord-hand">paso 01</p><h2>Elegí el <em>tamaño</em></h2>`;
-    body=`<div class="ord-sizes">${DL_SIZES.map(([id,l,d,t])=>{const a=orderAgenda({...ORD,size:id});return `<button type="button" class="ord-size${ORD.size===id?' on':''}" data-o="size" data-v="${id}" aria-pressed="${ORD.size===id}"><span class="sz-b">${book3D(a,Math.round((wide?120:84)*dims(a)[0]/560),{ry:20,rx:5})}</span><b>${l}</b><small>${d.toUpperCase()}</small><span class="ord-hand sm">${t}</span><span class="sz-q">${qz(DL_SIZES.find(x=>x[0]===id)[4])}</span></button>`}).join('')}</div><p class="ord-ship">+ ${qz(DL_SHIP)} de envío</p>`}
-  if(s===2){head=`<p class="ord-hand">paso 02</p><h2>¿Cómo la querés <em>por dentro</em>?</h2>`;
+  if(s===1){head=`<h2>Elegí el <em>tamaño</em></h2><p class="pn-sub">Las dos son de cuero, con 3 libritos adentro.</p>`;
+    body=`<div class="ord-sizes">${DL_SIZES.map(([id,l,d,t,q])=>{const D=id==='a6'?[10.5,14.8]:[14.8,21];return `<button type="button" class="ord-size${ORD.size===id?' on':''}" data-o="size" data-v="${id}" aria-pressed="${ORD.size===id}"><span class="sz-ic" style="--w:${D[0]*3.2}px;--h:${D[1]*3.2}px"></span><b>${l}</b><small>${d.toUpperCase()}</small><span class="ord-hand sm">${t}</span><span class="sz-q">${qz(q)}</span></button>`}).join('')}</div><p class="ord-ship">+ ${qz(DL_SHIP)} de envío</p>`}
+  if(s===2){head=`<h2>¿Cómo la querés <em>por dentro</em>?</h2>`;
     body=ORD.size==='a6'?`<p class="ord-p">Tu <b>A6</b> trae <b>3 libritos de hojas blancas</b>: perfectos para dibujar, pegar y llevar a todos lados.</p><div class="ord-ins a6">${[0,1,2].map(i=>`<div class="ins-row"><span>Librito ${i+1}</span><em class="pp-tag"><i class="pp-blancas"></i>Blancas</em></div>`).join('')}</div>`
      :`<p class="ord-p">Tu <b>A5</b> trae <b>3 libritos</b>. Elegí cómo querés las hojas de cada uno:</p><div class="ord-ins">${ORD.ins5.map((t,i)=>`<div class="ins-row"><span>Librito ${i+1}</span><div class="ins-seg" role="radiogroup" aria-label="Hojas del librito ${i+1}">${DL_INSERTS.map(([id,n])=>`<button type="button" role="radio" aria-checked="${t===id}" class="${t===id?'on':''}" data-ins="${i}" data-v="${id}"><i class="pp-${id}"></i>${n}</button>`).join('')}</div></div>`).join('')}</div>`;
-    note=ORD.size==='a6'?'':'tocá cada librito en la libreta para verlo por dentro ✦'}
-  if(s===3){head=`<p class="ord-hand">paso 03</p><h2>Elegí el <em>color</em><br>del cuero</h2>`;body=ordSw('leather',DL_LEATHERS)}
-  if(s===4){head=`<p class="ord-hand">paso 04</p><h2>Elegí tu <em>elástico</em></h2>`;body=ordSw('elastic',DL_ELASTICS);note='combinalo con tu cuero o hacé contraste — acá se vale ser delulu ✦'}
-  if(s===5){head=`<p class="ord-hand">paso 05</p><h2>Y por último…<br>tu <em>charm</em></h2>`;
+    note=ORD.size==='a6'?'':'arrastrá las hojas en la libreta para ver cada librito ✦'}
+  if(s===3){head=`<h2>Elegí el <em>color</em> del cuero</h2><p class="pn-sub">Cuero artesanal: cada libreta sale un poquito distinta.</p>`;body=ordSw('leather',DL_LEATHERS)}
+  if(s===4){head=`<h2>Elegí tu <em>elástico</em></h2>`;body=ordSw('elastic',DL_ELASTICS);note='combinalo con tu cuero o hacé contraste — acá se vale ser delulu ✦'}
+  if(s===5){head=`<h2>Y por último… tu <em>charm</em></h2>`;
     body=`<div class="ord-charms" role="radiogroup">${DL_CHARMS.map(([id,n])=>`<button type="button" role="radio" aria-checked="${ORD.charm===id}" class="${ORD.charm===id?'on':''}" data-o="charm" data-v="${id}">${charmThumb(id)}<span>${n}</span></button>`).join('')}</div>
 `;note='El detallito que la hace <em>100% tuya.</em>'}
   if(s===ORD_LAST){orderCode();const rows=orderRows();
@@ -110,28 +116,26 @@ function renderOrder(){const s=ORD.step,st=ORD_STEPS[s],root=$('#ordRoot'),wide=
      <a class="ord-dm2" href="${BRAND.dm}" target="_blank" rel="noopener" id="ordDM">PEDIDOS POR DM →</a>
      <div class="ord-more"><button type="button" class="btn sm" id="ordFicha">${ico('image')}Ver mi ficha</button><button type="button" class="btn sm" id="ordCopy">${ico('copy')}Copiar mi pedido</button></div>
      <p class="ord-ig">@${BRAND.ig.toUpperCase()}</p>`}
-  const dots=ORD_STEPS.map((_,i)=>`<i class="${i===s?'on':''}"></i>`).join('');
-  root.className='ord s-'+st.bg;head=head.replace('<h2>','<h2 tabindex="-1">');
-  root.innerHTML=`<i class="ord-prog" style="--p:${s/ORD_LAST}" aria-hidden="true"></i><header class="ord-top">${s?`<button type="button" class="ord-x" id="ordClose">${ico('back')}<span>Inicio</span></button>`:'<b class="ord-ph"></b>'}<span class="ord-eb">DELULU JOURNAL</span><span class="ord-eb">${s===0?'CÓMO COMPRAR':s===ORD_LAST?'¡LISTO!':`PASO ${s} DE ${ORD_N}`}</span></header>
-   <div class="ord-main"><div class="ord-stage" id="ordStage"></div>
-    <div class="ord-copy">${s>=1&&s<ORD_LAST?ordPick():''}${head}${body}${note?`<p class="ord-note">${note}</p>`:''}</div></div>
-   <footer class="ord-nav">${s>0?`<button type="button" class="btn" id="ordPrev">${ico('left')}Atrás</button>`:'<span></span>'}<div class="ord-dots" aria-hidden="true">${dots}</div>${s<ORD_LAST?`<button type="button" class="btn ord-next" id="ordNext">${s===0?'Empezar':s===ORD_N?'Ver mi pedido':'Siguiente'} →</button>`:`<button type="button" class="btn" id="ordAgain">Armar otra</button>`}</footer>`;paintStage()}
+  root.className='ord pn s-'+st.bg;head=head.replace('<h2>','<h2 tabindex="-1">');
+  root.innerHTML=`<header class="pn-top">${s?`<button type="button" class="ord-x" id="ordClose">${ico('back')}<span>Inicio</span></button>`:'<span class="pn-brand">Delulu Journal</span>'}<span class="pn-step">${s===0?'Cómo comprar':s===ORD_LAST?'¡Listo!':`Paso ${s} de ${ORD_N}`}</span><i class="pn-prog" style="--p:${s/ORD_LAST}" aria-hidden="true"></i></header>
+   <div class="ord-copy pn-body">${s>=1&&s<ORD_LAST?ordPick():''}${head}${body}${note?`<p class="ord-note">${note}</p>`:''}</div>
+   <footer class="ord-nav pn-nav">${s>0?`<button type="button" class="pn-back" id="ordPrev">Atrás</button>`:'<span></span>'}${s<ORD_LAST?`<button type="button" class="btn ord-next" id="ordNext">${s===0?'Empezar':s===ORD_N?'Ver mi pedido':'Siguiente'} →</button>`:`<button type="button" class="btn" id="ordAgain">Armar otra</button>`}</footer>`;paintStage()}
 function refreshPreview(force){paintStage(force)}
 
 const ordRoot=$('#ordRoot');
 /* cambiar de paso: queda en el historial (el botón atrás del teléfono regresa un paso) y vuelve arriba */
-function goStep(n,{push=true}={}){if(n===ORD.step&&$('#ordRoot').innerHTML){$('#order').scrollTo({top:0,behavior:'smooth'});return}ORD.step=n;
+function goStep(n,{push=true}={}){if(n===ORD.step&&$('#ordRoot').innerHTML){$('#order').scrollTo({top:0,behavior:'smooth'});return}ORD.step=n;ORD.view=n===2?'open':'closed';
   if(push)history.pushState({ord:n},'',n?'#pedir':location.pathname+location.search);renderOrder();$('#order').scrollTop=0;scrollTo(0,0);
   if(innerWidth<=860)requestAnimationFrame(()=>$('#ordRoot .ord-copy h2')?.focus?.({preventScroll:true}))}
 addEventListener('popstate',e=>{const h=location.hash;if(h==='#admin'||h==='#opiniones')return;const n=e.state&&typeof e.state.ord==='number'?e.state.ord:h==='#pedir'?1:0;closeModals();goStep(n,{push:false})});
 const closeModals=()=>$$('#modals .modal').forEach(m=>m.remove());
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modals .modal')){e.preventDefault();$$('#modals .modal').pop().remove()}});
-ordRoot.addEventListener('click',async e=>{const t=e.target;
+$('#shop').addEventListener('click',async e=>{const t=e.target;
   if(t.closest('#ordClose')){goStep(0);return}
   if(t.closest('#ordNext')){goStep(Math.min(ORD_LAST,ORD.step+1));return}
   if(t.closest('#ordPrev')){goStep(Math.max(0,ORD.step-1));return}
   if(t.closest('#ordAgain')){ORD.code=null;goStep(1);return}
-  if(t.closest('#ordView')){ORD.view=ORD.view==='open'?'closed':'open';refreshPreview();return}
+  if(t.closest('#ordView')){ORD.view=stageOpen()?'closed':'open';if(ORD.step===2&&ORD.view==='closed')ORD.view='closed';refreshPreview();return}
   const bk=t.closest('[data-bk]');if(bk){ORD.bk=+bk.dataset.bk;refreshPreview(true);$('#ordStage .in-book')?.animate([{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});return}
   const ins=t.closest('[data-ins]');if(ins){const i=+ins.dataset.ins;ORD.ins5[i]=ins.dataset.v;ORD.bk=i;ORD.code=null;$$(`[data-ins="${i}"]`,ordRoot).forEach(x=>{const on=x===ins;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});refreshPreview(true);refreshPick();return}
   const g=t.closest('[data-goto]');if(g){goStep(+g.dataset.goto);return}
@@ -143,7 +147,7 @@ ordRoot.addEventListener('click',async e=>{const t=e.target;
   if(t.closest('#ordDM')){const txt=orderText();try{await navigator.clipboard.writeText(txt);toast('Copiamos tu pedido: pegalo en el chat y adjuntá tu ficha',{ms:7000})}catch(_){}return}});
 ordRoot.addEventListener('input',e=>{const f=e.target.dataset?.f;if(!f)return;ORD.ship[f]=e.target.value;e.target.classList.remove('bad');saveShip()});
 /* drag the preview to turn the notebook */
-ordRoot.addEventListener('pointerdown',e=>{const st=e.target.closest('#ordStage');if(!st||e.target.closest('button'))return;const b=$('.b3',st);if(!b)return;e.preventDefault();const x0=e.clientX,r0=ORD.ry;st.classList.add('dragging');
+$('#shop').addEventListener('pointerdown',e=>{const st=e.target.closest('#ordStage');if(!st||e.target.closest('button'))return;const b=$('.b3',st);if(!b)return;e.preventDefault();const x0=e.clientX,r0=ORD.ry;st.classList.add('dragging');
   const mv=m=>{ORD.ry=r0+(m.clientX-x0)*.6;b.style.setProperty('--ry',ORD.ry+'deg')};const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);st.classList.remove('dragging')};
   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)});
 /* al abrir el teclado del celular la ventana cambia de alto: solo se redibuja si cambió el ancho de verdad y nadie está escribiendo */

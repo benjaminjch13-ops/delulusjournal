@@ -22,11 +22,17 @@ async function renderFicha(){await fichaFonts();const code=orderCode(),a=orderAg
   const logo=await loadImg(BRAND.logo);if(logo){const lw=310,lh=lw*logo.naturalHeight/logo.naturalWidth;ctx.drawImage(logo,(FICHA_W-lw)/2,64,lw,lh)}
   ctx.textAlign='center';ctx.fillStyle=Y;ctx.font=`700 22px ${sans}`;ctx.letterSpacing='6px';ctx.fillText('FICHA TÉCNICA DEL PEDIDO',FICHA_W/2,232);ctx.letterSpacing='0px';
   const d=ORD.date||new Date();ctx.fillStyle=CR;ctx.font=`400 26px ${serif}`;ctx.fillText(`N.º ${code}  ·  ${d.toLocaleDateString('es-GT',{day:'numeric',month:'long',year:'numeric'})}`,FICHA_W/2,276);
-  /* the notebook, at its real proportion (A6 is drawn smaller than A5) */
-  const top=330,maxH=600,ch=maxH*H/794,cw=ch*W/H,cx=96+(400-cw)/2,cy=top+(maxH-ch)/2+10;
-  ctx.save();ctx.translate(cx,cy);ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=36;ctx.shadowOffsetY=18;ctx.fillStyle='#000';ctx.fillRect(4,4,cw-8,ch-8);ctx.restore();
-  ctx.save();ctx.translate(cx,cy);ctx.scale(cw/W,ch/H);ctx.__s=cw/W;await renderCover(ctx,a,W,H);ctx.restore();ctx.__s=1;
-  ctx.fillStyle=Y;ctx.font=`400 30px ${hand}`;ctx.fillText(dlPick(DL_SIZES,ORD.size)[3],96+200,cy+ch+44);
+  /* la libreta: una foto de la escena 3D como polaroid; sin 3D, el dibujo de la portada */
+  const top=330,maxH=600,snap=typeof Scene3D!=='undefined'&&Scene3D.ok?Scene3D.snapshot(640,800):null;
+  if(snap){const pw=380,ph=475,fx=96+(400-pw-32)/2+16,fy=top+6;
+    ctx.save();ctx.translate(fx+pw/2,fy+ph/2+28);ctx.rotate(-.035);ctx.translate(-(pw/2+16),-(ph/2+44));
+    ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=34;ctx.shadowOffsetY=16;ctx.fillStyle='#FBF8F1';ctx.fillRect(0,0,pw+32,ph+88);ctx.shadowColor='transparent';
+    ctx.drawImage(snap,16,16,pw,ph);ctx.fillStyle='#22403B';ctx.font=`400 30px ${hand}`;ctx.textAlign='center';ctx.fillText(`mi Delulu ${dlPick(DL_SIZES,ORD.size)[1]} ✦`,pw/2+16,ph+62);
+    ctx.fillStyle='rgba(246,224,138,.85)';ctx.translate(pw/2+16,-6);ctx.rotate(.05);ctx.fillRect(-58,-14,116,30);ctx.restore()}
+  else{const ch=maxH*H/794,cw=ch*W/H,cx=96+(400-cw)/2,cy=top+(maxH-ch)/2+10;
+    ctx.save();ctx.translate(cx,cy);ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=36;ctx.shadowOffsetY=18;ctx.fillStyle='#000';ctx.fillRect(4,4,cw-8,ch-8);ctx.restore();
+    ctx.save();ctx.translate(cx,cy);ctx.scale(cw/W,ch/H);ctx.__s=cw/W;await renderCover(ctx,a,W,H);ctx.restore();ctx.__s=1;
+    ctx.fillStyle=Y;ctx.font=`400 30px ${hand}`;ctx.fillText(dlPick(DL_SIZES,ORD.size)[3],96+200,cy+ch+44)}
   /* specs card */
   const kx=540,ky=top,kw=448,kh=640;ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=30;ctx.shadowOffsetY=14;ctx.fillStyle=CR;rr(ctx,kx,ky,kw,kh,22);ctx.fill();ctx.restore();
   ctx.textAlign='left';ctx.fillStyle=WI;ctx.font=`700 18px ${sans}`;ctx.letterSpacing='5px';ctx.fillText('TU DELULU',kx+34,ky+52);ctx.letterSpacing='0px';
