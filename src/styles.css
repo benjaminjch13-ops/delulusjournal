@@ -946,3 +946,5 @@ a.btn{text-decoration:none}
   .sc-tabs~.sc-buy~.sc-row .sc-hint,.sc-buy~.sc-row .sc-hint{display:none}
 }
 @media (min-width:861px){.sc-tabs{left:16px;transform:none}}
+@media (max-width:860px){.sc-buy~.sc-row{display:none}.sc-buy{left:50%;right:auto;transform:translateX(-50%)}.sc-buy:hover{transform:translateX(-50%)}}
+.ord.pn{scroll-padding-bottom:96px;scroll-padding-top:20px}
